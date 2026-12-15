@@ -1,0 +1,100 @@
+{
+  "project_identity": {
+    "name": "Ara Grove by Epicon",
+    "developer": "Epicon Land Sdn Bhd (subsidiary of Epicon Berhad, Bursa Stock Code: 4847)",
+    "joint_venture_partner": "NCT Noble Sdn Bhd (subsidiary of NCT Alliance Berhad)",
+    "location": "Jalan Sungai Tamu, Kampung Kuantan, Batang Kali, Hulu Selangor, Selangor",
+    "coordinates": "3°28'10.7\"N 101°41'11.7\"E",
+    "property_type": "1-Storey Terrace House (Rumah Teres 1 Tingkat)",
+    "tenure": "Freehold with Individual Title",
+    "total_land_size": "72.14 Acres",
+    "total_units": "879 units across 3 phases (Phase 1: 301 units, Phase 2: 292 units, Phase 3: 286 units)",
+    "maintenance_fee": "None (Individual Title — full freedom to extend & renovate)",
+    "security": "24-hour security",
+    "expected_completion": "Q4 2029 (commencing Q4 2026)"
+  },
+  "unit_types_and_pricing": {
+    "currency": "MYR",
+    "promotional_package": [
+      "10% Rebate (Rebat 10%)",
+      "Free MOT (Memorandum of Transfer)",
+      "Free SPA Legal Fees (Yuran Guaman SPA)",
+      "Free Loan Stamp Duty (Duti Setem Pinjaman)"
+    ],
+    "layouts": [
+      {
+        "type": "Intermediate Lot",
+        "land_size": "20' x 65'",
+        "built_up": "1,103 sq ft",
+        "rooms": "3 Bedrooms, 2 Bathrooms",
+        "parking": "2 cars",
+        "spa_price_from": 330000,
+        "nett_price_from": 297000,
+        "note": "Cheapest entry option: SPA RM330,000 minus 10% rebate (RM33,000) = RM297,000 nett"
+      },
+      {
+        "type": "End Lot",
+        "land_size": "25' x 65' up to 42' x 65'",
+        "built_up": "1,103 sq ft",
+        "rooms": "3 Bedrooms, 2 Bathrooms",
+        "spa_price_range": "RM356,000 to RM417,000 (before 10% rebate)"
+      },
+      {
+        "type": "Corner Lot",
+        "land_size": "42' x 65'",
+        "built_up": "1,279 sq ft",
+        "rooms": "3 Bedrooms, 2 Bathrooms",
+        "spa_price_range": "RM428,000 to RM446,000 (before 10% rebate)"
+      }
+    ]
+  },
+  "key_selling_points": [
+    "Unmatched entry price for a Freehold landed terrace in Selangor (nett from RM297k after 10% rebate)",
+    "Individual Title — no monthly condo/strata maintenance fee, full freedom to renovate",
+    "Fully extended layout — saves buyers tens of thousands in renovation costs, ready to move in comfortably",
+    "Cooling, nature-rich foothills of Titiwangsa Range with riverside linear park along Sungai Tamu, jogging track, playground, and outdoor sports facility",
+    "Ideal for first-time homebuyers (Khas untuk Pembeli Rumah Pertama) and Klang Valley commuters via KTM Batang Kali or Rawang Bypass"
+  ],
+  "nearby_amenities_and_distances": {
+    "transport_and_highways": [
+      "KTM Batang Kali: 1.7 km",
+      "Rawang Bypass: 24.3 km",
+      "LATAR Highway: 30.7 km – 35.4 km"
+    ],
+    "groceries_and_shopping": [
+      "Ion Belian Garden @ Batang Kali: 2.3 km (4 mins)",
+      "99 Speedmart: 4.5 km",
+      "Econsave Batang Kali: 4.6 km",
+      "Eco-Shop: 5.3 km",
+      "Genting Highlands Premium Outlets: 23.7 km"
+    ],
+    "schools": [
+      "SK Kampung Kuantan: 1.4 km",
+      "SJK(C) Batang Kali: 4.4 km",
+      "SK Bandar Baru Batang Kali: 4.5 km",
+      "SMK Bandar Baru Batang Kali: 4.5 km",
+      "SMK Syed Mashor: 4.8 km",
+      "SJKT Batang Kali: 5.0 km",
+      "Hulu Selangor Community College: 5.9 km"
+    ],
+    "mosques_and_surau": [
+      "Surau As-Saadiah, Kampung Kuantan: 1.4 km – 2.6 km",
+      "Surau Al-Mustaqim: 2.9 km",
+      "Masjid Jamek Sungai Masin: 3.9 km"
+    ],
+    "recreation_and_leisure": [
+      "Eco Farm: 2.6 km (4 mins)",
+      "Hulu Tamu Hot Springs: 3.6 km – 6.4 km (7 mins)",
+      "Kem Rimba Tamu: 3.6 km (7 mins)",
+      "Genting Highlands: ~20 km / 35.4 km via main road"
+    ],
+    "banks_and_services": [
+      "Pos Office, Police Station, Public Bank: 5.0 km – 6.3 km",
+      "Shell & Petronas: 4.5 km – 4.6 km"
+    ]
+  },
+  "lead_capture_cta": {
+    "primary_action": "Tap the orange card below (Get Quote / e-Brochure) or scan the WhatsApp QR code on screen",
+    "incentive": "Free e-Brochure, full floor plan, and 5-minute loan/DSR eligibility check with our specialist"
+  }
+}
