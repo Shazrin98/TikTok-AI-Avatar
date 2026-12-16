@@ -1,6 +1,7 @@
-import { WebcastPushConnection } from 'tiktok-live-connector';
+import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 import dotenv from 'dotenv';
 import { LiveQuestionQueue, generateAvatarReply } from './brain.js';
+import { generateElevenLabsAudio } from './voice_avatar.js';
 
 dotenv.config();
 
@@ -17,29 +18,39 @@ const PERIODIC_PITCHES = [
   "Unit terhad untuk Fasa 1 Ara Grove by Epicon! Harga SPA RM330,000, lepas rebat 10% jadi RM297,000 nett je. Isi borang kat bawah untuk dapatkan e-Brochure lengkap, Floor Plan, & semak kelayakan loan percuma (tak perlu komitmen)!"
 ];
 
-const tiktokConnection = new WebcastPushConnection(tiktokUsername, {
-  processInitialData: false,
-  enableExtendedGiftInfo: false
-});
-
-tiktokConnection.connect()
-  .then(state => {
-    console.log(`✅ Connected to TikTok Live (@${tiktokUsername}) | Room ID: ${state.roomId}`);
-  })
-  .catch(err => {
-    console.error('❌ Failed to connect to TikTok Live (Make sure the account is currently LIVE):', err.message);
+if (tiktokUsername) {
+  const tiktokConnection = new TikTokLiveConnection(tiktokUsername, {
+    processInitialData: false,
+    enableExtendedGiftInfo: false
   });
 
-tiktokConnection.on('chat', data => {
-  const accepted = questionQueue.enqueue(data.uniqueId, data.comment);
-  if (accepted) {
-    console.log(`📥 [QUEUED] @${data.uniqueId}: ${data.comment}`);
-  }
-});
+  tiktokConnection.connect()
+    .then(state => {
+      console.log(`✅ Connected to TikTok Live (@${tiktokUsername}) | Room ID: ${state.roomId}`);
+    })
+    .catch(err => {
+      console.error('❌ Failed to connect to TikTok Live (Make sure the account is currently LIVE):', err.message);
+    });
+
+  tiktokConnection.on(WebcastEvent.CHAT, data => {
+    const accepted = questionQueue.enqueue(data.uniqueId, data.comment);
+    if (accepted) {
+      console.log(`📥 [QUEUED] @${data.uniqueId}: ${data.comment}`);
+    }
+  });
+} else {
+  console.log('ℹ️ TIKTOK_USERNAME not set in .env — running queue/pitch loop without live chat connection.');
+}
 
 async function speakText(text) {
-  // Next step: We will wire ElevenLabs TTS + HeyGen Streaming Avatar right inside this function
   console.log(`🔊 [AVATAR SPEAKING]: ${text}\n`);
+  try {
+    const audio = await generateElevenLabsAudio(text, 'live_reply.mp3');
+    console.log(`🎙️ Generated speech audio: ${audio.outputPath} (${audio.bytes} bytes)`);
+  } catch (err) {
+    console.error('⚠️ ElevenLabs TTS Error:', err.message);
+  }
+
   const estimatedDurationMs = Math.max(3500, text.length * 65);
   await new Promise(res => setTimeout(res, estimatedDurationMs));
   lastSpokeAt = Date.now();
@@ -62,7 +73,6 @@ async function processQueueLoop() {
         isSpeaking = false;
       }
     } else if (Date.now() - lastSpokeAt >= 240_000) {
-      // 4 minutes (240,000ms) idle timer for silent viewers
       isSpeaking = true;
       try {
         const pitch = PERIODIC_PITCHES[pitchIndex % PERIODIC_PITCHES.length];
