@@ -5,7 +5,8 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const projectData = JSON.parse(fs.readFileSync('./ara_grove.json', 'utf-8'));
+const configPath = process.env.PROJECT_CONFIG || './projects/ara_grove.json';
+const projectData = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
 
 const SYSTEM_PROMPT = `
 You are a friendly, trustworthy Malaysian property advisor hosting a TikTok Live stream for "Ara Grove by Epicon" in Batang Kali, Selangor, under the brand Misi Rumah Pertama (@mrp.misirumahpertama).
