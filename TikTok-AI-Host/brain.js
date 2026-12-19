@@ -43,47 +43,96 @@ const HIGH_INTENT_KEYWORDS = [
 ];
 
 export class LiveQuestionQueue {
-  constructor() {
+  constructor({ cooldownMs = 20_000, maxQueueSize = 15 } = {}) {
     this.queue = [];
-    this.maxAgeMs = 45_000;
+    this.lastUserAt = new Map(); // username -> timestamp
+    this.cooldownMs = cooldownMs;
+    this.maxQueueSize = maxQueueSize;
+
+    // Exact greetings / filler
+    this.ignoreExact = new Set([
+      'hi', 'hai', 'hello', 'helo', 'hey', 'assalamualaikum', 'salam',
+      'pm', 'dm', 'up', 'nice', 'ok', 'okay', 'noted', 'thanks', 'tq',
+      'test', 'testing', 'haha', 'hahaha', 'lol', 'wow', 'mantap'
+    ]);
+
+    // Non-question reactions, complaints, or host banter
+    this.complaintPatterns = [
+      /\btak\s+jawab\b/i,
+      /\bx\s*jawab\b/i,
+      /\bdari\s+tadi\b/i,
+      /\bmalu\s+kami\b/i,
+      /\bkena\s+hi\b/i,
+      /\blambat\b/i,
+      /\bbot\b/i,
+      /\bai\s+ke\b/i,
+      /\bbosan\b/i,
+      /\bsenyap\b/i,
+      /\bdah\s+makan\b/i,
+      /\bapa\s+khabar\b/i,
+      /\btest(ing)?\s*(je|sahaja)?\b/i
+    ];
+
+    // High-value property keywords that always bypass banter filtering
+    this.propertyKeywords = [
+      'harga', 'price', 'rm', 'rebat', 'rebate', 'nett', 'spa', 'mot',
+      'loan', 'gaji', 'salary', 'dsr', 'kelayakan', 'deposit', 'booking',
+      'freehold', 'leasehold', 'title', 'maintenance', 'lokasi', 'location',
+      'mana', 'where', 'ktm', 'km', 'jarak', 'keluasan', 'sqft', 'sq ft',
+      'bilik', 'room', 'luas', 'corner', 'end', 'intermediate', 'phase', 'fasa',
+      'siap', 'vp', 'bank', 'lppsa', 'kwsp', 'epf', 'bina', 'built'
+    ];
   }
 
-  scoreMessage(text) {
-    const clean = text.trim().toLowerCase();
-    if (clean.length < 3 || /^(ha+|ok+|hi+|hello+|pm+|👍|❤️|🔥)+$/i.test(clean)) {
-      return -1;
+  enqueue(username, rawComment) {
+    if (!rawComment || typeof rawComment !== 'string') return false;
+
+    const userKey = (username || 'viewer').trim().toLowerCase();
+    const comment = rawComment.trim();
+    const lower = comment.toLowerCase();
+
+    // 1. Drop empty, ultra-short, or emoji/symbol-only messages
+    if (comment.length < 4 || !/[a-zA-Z0-9]/.test(comment)) return false;
+
+    // 2. Drop exact greetings/fillers
+    const cleaned = lower.replace(/[^\w\s]/g, '').trim();
+    if (this.ignoreExact.has(cleaned)) return false;
+
+    const hasPropertyIntent = this.propertyKeywords.some(kw => lower.includes(kw));
+
+    // 3. Drop complaints / banter unless the viewer also asked a real property question
+    if (!hasPropertyIntent && this.complaintPatterns.some(rx => rx.test(lower))) {
+      return false;
     }
 
-    let score = 1;
-    if (clean.includes('?')) score += 2;
-    for (const kw of HIGH_INTENT_KEYWORDS) {
-      if (clean.includes(kw)) score += 5;
+    // 4. Per-user burst cooldown (stops rapid duplicate/follow-up spam)
+    const now = Date.now();
+    const lastTime = this.lastUserAt.get(userKey) || 0;
+    if (now - lastTime < this.cooldownMs) {
+      return false;
     }
-    return score;
-  }
 
-  enqueue(username, comment) {
-    const score = this.scoreMessage(comment);
-    if (score < 0) return false;
+    // 5. Avoid exact duplicate text already sitting in the queue
+    if (this.queue.some(item => item.comment.toLowerCase() === lower)) {
+      return false;
+    }
 
-    this.queue.push({
-      username,
-      comment,
-      score,
-      timestamp: Date.now()
-    });
+    // Record user timestamp and push
+    this.lastUserAt.set(userKey, now);
+    this.queue.push({ username, comment, priority: hasPropertyIntent ? 1 : 0, ts: now });
 
-    this.queue.sort((a, b) => b.score - a.score || a.timestamp - b.timestamp);
+    // Prioritize property questions ahead of general comments
+    this.queue.sort((a, b) => b.priority - a.priority || a.ts - b.ts);
 
-    if (this.queue.length > 25) {
+    // Cap queue size so the bot stays responsive to live viewers
+    if (this.queue.length > this.maxQueueSize) {
       this.queue.pop();
     }
+
     return true;
   }
 
   dequeueNext() {
-    const now = Date.now();
-    this.queue = this.queue.filter(item => (now - item.timestamp) <= this.maxAgeMs);
     return this.queue.shift() || null;
   }
 }

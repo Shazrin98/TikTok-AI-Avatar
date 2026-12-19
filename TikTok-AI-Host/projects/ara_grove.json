@@ -1,12 +1,22 @@
 {
   "project_name": "Ara Grove, Batang Kali",
   "tiktok_username": "mrp.misirumahpertama",
-  "periodic_pitches": [
-    "Hai semua yang baru masuk live! Rumah teres setingkat Freehold di Ara Grove Batang Kali, harga nett bermula RM297,000 selepas rebat 10%! Isi borang kat bawah untuk dapatkan e-Brochure lengkap, Floor Plan, & semak kelayakan loan percuma (tak perlu komitmen)!",
-    "Nak cari rumah landed pertama di Selangor tanpa bayar maintenance fee bulanan? Ara Grove Batang Kali ni Individual Title dan siap fully extended! Tekan borang kat bawah sekarang untuk tengok floor plan penuh.",
-    "Untuk yang ulang-alik kerja KL, Ara Grove ni cuma 1.7 kilometer je dari KTM Batang Kali! Percuma MOT, legal fee SPA, dan stamp duty pinjaman. Isi borang kat bawah untuk semak kelayakan loan percuma!",
-    "Unit terhad untuk Fasa 1 Ara Grove by Epicon! Harga SPA RM330,000, lepas rebat 10% jadi RM297,000 nett je. Isi borang kat bawah untuk dapatkan e-Brochure lengkap, Floor Plan, & semak kelayakan loan percuma (tak perlu komitmen)!"
+  "pitch_interval_ms": 240000,
+  "schedule_windows": [
+    { "start": "12:00", "end": "14:00" },
+    { "start": "20:00", "end": "24:00" }
   ],
+  "periodic_pitches": [
+    "Rumah teres setingkat Freehold di Ara Grove Batang Kali, lepas rebat 10% cuma RM297,000 nett je—percuma MOT dan yuran guaman! Tekan Lead Card kat bawah untuk dapatkan e-Brochure lengkap.",
+    "Saiz tanah 20 kali 65 kaki, binaan 1,103 kaki persegi dengan 3 bilik dan 2 bilik air—siap fully extended, jimat kos renovation dan tak perlu bayar maintenance fee bulanan! Tekan Lead Card kat bawah untuk tengok floor plan.",
+    "Untuk yang ulang-alik kerja KL, projek ni cuma 1.7 kilometer je dari KTM Batang Kali. Tekan Lead Card kat bawah kalau nak pin lokasi tepat dan info penuh kawasan.",
+    "Tak pasti gaji bersih lepas untuk rumah RM297,000 ni? Jangan risau—tekan Lead Card kat bawah sekarang untuk semak kelayakan loan percuma, tak perlu sebarang komitmen!"
+  ],
+  "disable_periodic_pitches": true,
+  "quiet_hours": {
+    "startHour": 0,
+    "endHour": 7
+  },
   "project_identity": {
     "name": "Ara Grove by Epicon",
     "developer": "Epicon Land Sdn Bhd (subsidiary of Epicon Berhad, Bursa Stock Code: 4847)",
