@@ -161,6 +161,11 @@ function attachListeners(conn) {
     const prevTs = recentCommentMap.get(norm) || 0;
     if (now - prevTs < DEDUPE_WINDOW_MS) return;
     recentCommentMap.set(norm, now);
+    if (recentCommentMap.size > 500) {
+      for (const [k, ts] of recentCommentMap) {
+        if (now - ts > DEDUPE_WINDOW_MS) recentCommentMap.delete(k);
+      }
+    }
 
     const accepted = questionQueue.enqueue(username, comment);
     if (accepted) {
@@ -191,10 +196,6 @@ function attachListeners(conn) {
   conn.on('error', err => {
     if (isStreamLive) scheduleReconnect(err?.message || 'socket error');
   });
-
-  conn.on('disconnected', () => scheduleReconnect('disconnected'));
-  conn.on('streamEnd', () => scheduleReconnect('streamEnd'));
-  conn.on('error', err => scheduleReconnect(err?.message || 'socket error'));
 }
 
 function connectTikTok() {
