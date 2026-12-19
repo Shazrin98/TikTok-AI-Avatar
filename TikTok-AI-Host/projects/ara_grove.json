@@ -17,6 +17,10 @@
     "startHour": 0,
     "endHour": 7
   },
+  "auto_launch_mpv": true,
+  "mpv_exe_path": "C:\\Program Files\\MPV Player\\mpv.exe",
+  "mpv_playlist_path": "C:\\Users\\jack-\\OneDrive\\Desktop\\AI Ara Grove Media\\For Tiktok Live\\playlist.m3u",
+  "mpv_pipe_path": "\\\\.\\pipe\\mpv-aragrove",
   "project_identity": {
     "name": "Ara Grove by Epicon",
     "developer": "Epicon Land Sdn Bhd (subsidiary of Epicon Berhad, Bursa Stock Code: 4847)",
