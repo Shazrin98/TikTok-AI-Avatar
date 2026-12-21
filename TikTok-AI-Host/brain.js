@@ -139,7 +139,7 @@ export class LiveQuestionQueue {
 
 export async function generateAvatarReply(username, comment) {
   const start = Date.now();
-  const response = await ai.models.generateContent({
+  const params = {
     model: 'gemini-3.5-flash-lite',
     contents: `Viewer "${username}" asks in live chat: "${comment}"`,
     config: {
@@ -147,11 +147,45 @@ export async function generateAvatarReply(username, comment) {
       temperature: 0.2,
       maxOutputTokens: 150
     }
-  });
-
-  const latencyMs = Date.now() - start;
-  return {
-    text: response.text.trim(),
-    latencyMs
   };
+
+  try {
+    const response = await generateContentWithRetry(params, 3);
+    const latencyMs = Date.now() - start;
+    return {
+      text: (response?.text || '').trim(),
+      latencyMs
+    };
+  } catch (err) {
+    const latencyMs = Date.now() - start;
+    console.warn(`⚠️ Gemini failed after retries (${err?.message || err}); using fallback reply.`);
+    return {
+      text: 'Harga nett Ara Grove bermula dari RM297,000 selepas rebat 10% (Freehold, tiada maintenance fee). Isi borang kat bawah untuk dapatkan e-Brochure lengkap, Floor Plan, & semak kelayakan loan percuma!',
+      latencyMs
+    };
+  }
+}
+
+function isRetryable503(err) {
+  const status = err?.status ?? err?.error?.code;
+  const msg = String(err?.message || '');
+  return status === 503 || msg.includes('503') || msg.includes('UNAVAILABLE');
+}
+
+async function generateContentWithRetry(params, maxAttempts = 3) {
+  let lastErr;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await ai.models.generateContent(params);
+    } catch (err) {
+      lastErr = err;
+      if (!isRetryable503(err) || attempt === maxAttempts) {
+        throw err;
+      }
+      const backoffMs = 800 * attempt; // 800ms, 1600ms
+      console.warn(`⚠️ Gemini 503 spike (attempt ${attempt}/${maxAttempts}), retrying in ${backoffMs}ms...`);
+      await new Promise(resolve => setTimeout(resolve, backoffMs));
+    }
+  }
+  throw lastErr;
 }

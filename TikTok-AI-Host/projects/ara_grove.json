@@ -3,7 +3,7 @@
   "tiktok_username": "mrp.misirumahpertama",
   "pitch_interval_ms": 240000,
   "schedule_windows": [
-    { "start": "12:00", "end": "14:00" },
+    { "start": "10:00", "end": "18:00" },
     { "start": "20:00", "end": "24:00" }
   ],
   "periodic_pitches": [
@@ -21,6 +21,16 @@
   "mpv_exe_path": "C:\\Program Files\\MPV Player\\mpv.exe",
   "mpv_playlist_path": "C:\\Users\\jack-\\OneDrive\\Desktop\\AI Ara Grove Media\\For Tiktok Live\\playlist.m3u",
   "mpv_pipe_path": "\\\\.\\pipe\\mpv-aragrove",
+  "pip_auto_launch": true,
+  "pip_pipe_path": "\\\\.\\pipe\\mpv-pip",
+  "pip_state_path": "./pip_state.json",
+  "pip_asset_a": "C:\\Users\\jack-\\OneDrive\\Desktop\\AI Ara Grove Media\\For Tiktok Live\\PIP Avatar\\Thumbs up elah video -Asset A.mp4",
+  "pip_asset_b": "C:\\Users\\jack-\\OneDrive\\Desktop\\AI Ara Grove Media\\For Tiktok Live\\PIP Avatar\\Pointing down Elah video -Asset B.mp4",
+  "mpv_title": "AraGrove-Main-Slides",
+  "mpv_geometry": "540x960+0+0",
+  "pip_title": "AraGrove-PIP-Avatar",
+  "pip_geometry": "165x293+360+520",
+  "pip_mute": true,
   "project_identity": {
     "name": "Ara Grove by Epicon",
     "developer": "Epicon Land Sdn Bhd (subsidiary of Epicon Berhad, Bursa Stock Code: 4847)",

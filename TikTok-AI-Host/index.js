@@ -6,7 +6,8 @@ import { TikTokLiveConnection, WebcastEvent } from 'tiktok-live-connector';
 import dotenv from 'dotenv';
 import { LiveQuestionQueue, generateAvatarReply } from './brain.js';
 import { generateElevenLabsAudio } from './voice_avatar.js';
-import { withPausedMpv, waitForMpvClipEnd } from './mpv_ipc.js';
+import { withPausedMpv } from './mpv_ipc.js';
+import { setPipMode, writePipState } from './pip_controller.js';
 
 dotenv.config({ quiet: true });
 
@@ -25,6 +26,11 @@ const mpvExePath = projectData.mpv_exe_path || 'C:\\Program Files\\MPV Player\\m
 const mpvPlaylistPath =
   projectData.mpv_playlist_path ||
   'C:\\Users\\jack-\\OneDrive\\Desktop\\AI Ara Grove Media\\For Tiktok Live\\playlist.m3u';
+const mpvTitle = projectData.mpv_title || 'MPV-Main-Slides';
+const mpvGeometry = projectData.mpv_geometry || '540x960';
+const pipTitle = projectData.pip_title || 'MPV-PIP-Avatar';
+const pipGeometry = projectData.pip_geometry || '165x293';
+const pipMute = projectData.pip_mute !== false;
 
 const questionQueue = new LiveQuestionQueue();
 let isSpeaking = false;
@@ -39,6 +45,15 @@ let isStreamLive = false;
 let lastRoomId = null;
 const recentCommentMap = new Map();
 const DEDUPE_WINDOW_MS = 90_000;
+
+const pipStatePath = projectData.pip_state_path || './pip_state.json';
+const pipPipePath = projectData.pip_pipe_path || '';
+const pipAssetA = projectData.pip_asset_a || '';
+const pipAssetB = projectData.pip_asset_b || '';
+
+writePipState('idle', { assetAPath: pipAssetA, assetBPath: pipAssetB });
+let pipMpvProcess = null;
+const autoLaunchPip = projectData.pip_auto_launch === true;
 
 const PERIODIC_PITCHES = Array.isArray(projectData.periodic_pitches) && projectData.periodic_pitches.length > 0
   ? projectData.periodic_pitches
@@ -129,11 +144,58 @@ async function playAudioFileWindows(filePath) {
   );
 }
 
+function ensurePipMpvRunning() {
+  if (!autoLaunchPip || process.platform !== 'win32' || !pipPipePath) return;
+  if (!fs.existsSync(mpvExePath) || !fs.existsSync(pipAssetA)) {
+    console.warn('⚠️ Skipping PIP mpv auto-launch: missing mpv.exe or Asset A');
+    return;
+  }
+
+  const pipeName = pipPipePath.replace(/^\\\\[.?]\\pipe\\/, '');
+  const args = [
+    pipAssetA,
+    '--loop-file=inf',
+    `--title=${pipTitle}`,
+    `--force-media-title=${pipTitle}`,
+    `--geometry=${pipGeometry}`,
+    '--keepaspect-window',
+    '--no-border',
+    '--force-window=yes',
+    ...(pipMute ? ['--mute=yes'] : []),
+    `--input-ipc-server=\\\\.\\pipe\\${pipeName}`
+  ];
+
+  pipMpvProcess = spawn(mpvExePath, args, {
+    detached: false,
+    stdio: 'ignore',
+    windowsHide: false
+  });
+
+  pipMpvProcess.on('error', err => {
+    console.warn('⚠️ PIP mpv auto-launch failed:', err.message);
+  });
+}
+
 function scheduleReconnect(reason) {
   if (isShuttingDown || !tiktokUsername || reconnectTimer) return;
+
+  const reasonStr = String(reason || '');
+  const isRateLimit =
+    reasonStr.includes('rate_limit_account_hour') ||
+    reasonStr.includes('Rate Limited') ||
+    reasonStr.toLowerCase().includes('too many connections');
+
   reconnectAttempt++;
-  const delayMs = Math.min(60_000, 3_000 * 2 ** Math.min(reconnectAttempt - 1, 4));
-  console.warn(`🔌 TikTok disconnect (${reason}). Reconnecting in ${Math.round(delayMs / 1000)}s (attempt #${reconnectAttempt})...`);
+
+  const delayMs = isRateLimit
+    ? Math.min(30 * 60_000, 10 * 60_000 * reconnectAttempt) // 10m, 20m, 30m
+    : Math.min(60_000, 3_000 * 2 ** Math.min(reconnectAttempt - 1, 4));
+
+  const waitLabel = isRateLimit
+    ? `${Math.round(delayMs / 60_000)}m (rate-limit backoff)`
+    : `${Math.round(delayMs / 1000)}s`;
+
+  console.warn(`🔌 TikTok disconnect (${reasonStr}). Reconnecting in ${waitLabel} (attempt #${reconnectAttempt})...`);
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
     connectTikTok();
@@ -142,6 +204,9 @@ function scheduleReconnect(reason) {
 
 function attachListeners(conn) {
   conn.on(WebcastEvent.CHAT, data => {
+    const rawUser = data?.uniqueId || data?.user?.uniqueId || data?.user?.nickname || 'unknown';
+    const rawComment = data?.comment ?? data?.text ?? data?.message ?? data?.common?.text ?? '';
+    console.log('💬 [RAW CHAT]', { isStreamLive, rawUser, rawComment });
     if (!isStreamLive) return;
 
     const username =
@@ -185,6 +250,11 @@ function attachListeners(conn) {
   });
 
   conn.on('streamEnd', () => {
+    const ageMs = Date.now() - connectedAt;
+    if (ageMs < 30_000) {
+      console.warn(`⚠️ Ignoring early streamEnd (${ageMs}ms after connect); keeping Q&A active.`);
+      return;
+    }
     isStreamLive = false;
     if (reconnectTimer) {
       clearTimeout(reconnectTimer);
@@ -203,6 +273,8 @@ function attachListeners(conn) {
   });
 }
 
+let connectedAt = 0;
+
 function connectTikTok() {
   if (!tiktokUsername || isShuttingDown) return;
 
@@ -214,17 +286,24 @@ function connectTikTok() {
     }
   }
 
-  tiktokConnection = new TikTokLiveConnection(tiktokUsername, {
+  const eulerApiKey = process.env.EULERSTREAM_API_KEY || projectData.eulerstream_api_key || '';
+  const connOptions = {
     processInitialData: false,
-    enableExtendedGiftInfo: false
-  });
+    enableExtendedGiftInfo: false,
+    ...(eulerApiKey ? { signApiKey: eulerApiKey } : {}) //to check signApiKey
+  };
+  tiktokConnection = new TikTokLiveConnection(tiktokUsername, connOptions);
 
   attachListeners(tiktokConnection);
+  tiktokConnection.onAny?.((eventName) => {
+    if (eventName !== 'roomUser') console.log('📡 [WEBCAST EVENT]', eventName);
+  });
 
   tiktokConnection.connect()
     .then(state => {
       reconnectAttempt = 0;
       isStreamLive = true;
+      connectedAt = Date.now();
       lastRoomId = state.roomId;
       console.log(`✅ Connected to TikTok Live (@${tiktokUsername}) | Project: ${projectData.project_name || configPath} | Room ID: ${state.roomId}`);
     })
@@ -269,11 +348,13 @@ function ensureMpvRunning() {
     return;
   }
 
-  const pipeName = mpvPipePath.replace(/^\\\\\.\\pipe\\/, '');
+  const pipeName = mpvPipePath.replace(/^\\\\[.?]\\pipe\\/, '');
   const args = [
     `--playlist=${mpvPlaylistPath}`,
     '--loop-playlist=inf',
-    '--autofit=540x960',
+    `--title=${mpvTitle}`,
+    `--force-media-title=${mpvTitle}`,
+    `--geometry=${mpvGeometry}`,
     '--keepaspect-window',
     '--no-border',
     '--force-window=yes',
@@ -312,8 +393,12 @@ async function processQueueLoop() {
           console.log(`\n🎙️ Answering @${nextItem.username}: "${nextItem.comment}"`);
           const reply = await generateAvatarReply(nextItem.username, nextItem.comment);
           console.log(`🤖 AI Host (${reply.latencyMs}ms): ${reply.text}`);
-          await waitForMpvClipEnd(mpvPipePath, 1.5, 30000);
-          await withPausedMpv(() => speakText(reply.text), mpvPipePath);
+          await setPipMode('qa', { pipPipePath, assetAPath: pipAssetA, assetBPath: pipAssetB });
+          try {
+            await withPausedMpv(() => speakText(reply.text), mpvPipePath);
+          } finally {
+            await setPipMode('idle', { pipPipePath, assetAPath: pipAssetA, assetBPath: pipAssetB });
+          }
         } catch (err) {
           console.error('⚠️ LLM / Reply Error:', err.message);
           lastSpokeAt = Date.now();
@@ -360,6 +445,7 @@ function shutdown(signal) {
   try {
     tiktokConnection?.disconnect();
     mpvProcess?.kill();
+    pipMpvProcess?.kill();
   } catch {
     // Ignore
   }
@@ -370,4 +456,5 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 ensureMpvRunning();
+ensurePipMpvRunning();
 processQueueLoop();
