@@ -29,7 +29,7 @@ const mpvPlaylistPath =
 const mpvTitle = projectData.mpv_title || 'MPV-Main-Slides';
 const mpvGeometry = projectData.mpv_geometry || '540x960';
 const pipTitle = projectData.pip_title || 'MPV-PIP-Avatar';
-const pipGeometry = projectData.pip_geometry || '165x293';
+const pipGeometry = projectData.pip_geometry || '540x960';
 const pipMute = projectData.pip_mute !== false;
 
 const questionQueue = new LiveQuestionQueue();
@@ -51,9 +51,9 @@ const pipPipePath = projectData.pip_pipe_path || '';
 const pipAssetA = projectData.pip_asset_a || '';
 const pipAssetB = projectData.pip_asset_b || '';
 
-writePipState('idle', { assetAPath: pipAssetA, assetBPath: pipAssetB });
 let pipMpvProcess = null;
 const autoLaunchPip = projectData.pip_auto_launch === true;
+writePipState('idle', { assetAPath: pipAssetA, assetBPath: pipAssetB, statePath: pipStatePath });
 
 const PERIODIC_PITCHES = Array.isArray(projectData.periodic_pitches) && projectData.periodic_pitches.length > 0
   ? projectData.periodic_pitches
@@ -246,6 +246,7 @@ function attachListeners(conn) {
   });
 
   conn.on('disconnected', () => {
+    console.warn('🔌 TikTok Webcast disconnected (keeping queued questions).');
     if (isStreamLive) scheduleReconnect('disconnected');
   });
 
@@ -260,7 +261,7 @@ function attachListeners(conn) {
       clearTimeout(reconnectTimer);
       reconnectTimer = null;
     }
-    questionQueue.queue = []; // clear pending queue on stream end
+    questionQueue.queue = []; // clear pending queue on confirmed stream end
     console.log('📴 TikTok Live ended (streamEnd). Pausing Q&A and pitches; checking again in 60s...');
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null;
@@ -269,6 +270,7 @@ function attachListeners(conn) {
   });
 
   conn.on('error', err => {
+    console.error('❌ TikTok socket error:', err?.message || err);
     if (isStreamLive) scheduleReconnect(err?.message || 'socket error');
   });
 }
@@ -280,17 +282,22 @@ function connectTikTok() {
 
   if (tiktokConnection) {
     try {
+      tiktokConnection.removeAllListeners?.();
       tiktokConnection.disconnect();
     } catch {
       // Ignore cleanup errors
     }
+    tiktokConnection = null;
   }
 
-  const eulerApiKey = process.env.EULERSTREAM_API_KEY || projectData.eulerstream_api_key || '';
+  const eulerApiKey = process.env.EULERSTREAM_API_KEY || '';
+  if (!eulerApiKey) {
+    console.warn('⚠️ EULERSTREAM_API_KEY is empty in .env; live chat may hit rate limits or drop.');
+  }
+
   const connOptions = {
     processInitialData: false,
-    enableExtendedGiftInfo: false,
-    ...(eulerApiKey ? { signApiKey: eulerApiKey } : {}) //to check signApiKey
+    enableExtendedGiftInfo: false
   };
   tiktokConnection = new TikTokLiveConnection(tiktokUsername, connOptions);
 
@@ -393,12 +400,14 @@ async function processQueueLoop() {
           console.log(`\n🎙️ Answering @${nextItem.username}: "${nextItem.comment}"`);
           const reply = await generateAvatarReply(nextItem.username, nextItem.comment);
           console.log(`🤖 AI Host (${reply.latencyMs}ms): ${reply.text}`);
-          await setPipMode('qa', { pipPipePath, assetAPath: pipAssetA, assetBPath: pipAssetB });
-          try {
-            await withPausedMpv(() => speakText(reply.text), mpvPipePath);
-          } finally {
-            await setPipMode('idle', { pipPipePath, assetAPath: pipAssetA, assetBPath: pipAssetB });
-          }
+          await withPausedMpv(async () => {
+            await setPipMode('qa', { pipPipePath, assetAPath: pipAssetA, assetBPath: pipAssetB });
+            try {
+              await speakText(reply.text);
+            } finally {
+              await setPipMode('idle', { pipPipePath, assetAPath: pipAssetA, assetBPath: pipAssetB });
+            }
+          }, mpvPipePath);
         } catch (err) {
           console.error('⚠️ LLM / Reply Error:', err.message);
           lastSpokeAt = Date.now();
